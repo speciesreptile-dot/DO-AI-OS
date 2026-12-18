@@ -8,6 +8,7 @@
     <title>DO AI OS</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/divisions.css">
+    <link rel="stylesheet" href="css/tasks.css">
 </head>
 <body>
     <div id="app">
@@ -33,6 +34,7 @@
             <section class="screen active" id="screen-home"></section>
             <section class="screen" id="screen-divisions"></section>
             <section class="screen" id="screen-division-detail"></section>
+            <section class="screen" id="screen-tasks"></section>
             <section class="screen" id="screen-chat"></section>
             <section class="screen" id="screen-settings"></section>
         </main>
@@ -56,6 +58,13 @@
                 </svg>
                 <span class="nav-label">Divisi</span>
             </button>
+            <button class="nav-item" data-screen="tasks">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+                </svg>
+                <span class="nav-label">Tugas</span>
+            </button>
             <button class="nav-item" data-screen="chat">
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
@@ -73,8 +82,10 @@
 
     </div>
 
+    <script src="js/storage.js"></script>
+    <script src="js/tasks.js"></script>
     <script src="js/app.js"></script>
     <script src="js/divisions-data.js"></script>
     <script src="js/division-view.js"></script>
 </body>
-                </html>
+                    </html>
