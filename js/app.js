@@ -1,7 +1,7 @@
 /* ============================================
-   DO AI OS — app.js (Tahap 3)
-   Navigasi, Dashboard, Divisi, Tugas, Chat, Setelan
-   + Integrasi Penyimpanan Lokal
+   DO AI OS — app.js (Tahap 4)
+   Navigasi, Home, Divisi, Tugas, Chat, Setelan
+   + Konfigurasi URL Backend AI (tanpa API key)
    ============================================ */
 
 (function () {
@@ -28,8 +28,8 @@
     const stages = [
         { num: 1, name: 'UI Dasar & Navigasi',  status: 'Selesai' },
         { num: 2, name: 'Halaman Divisi AI',    status: 'Selesai' },
-        { num: 3, name: 'Penyimpanan Lokal',    status: 'Sedang berjalan', current: true },
-        { num: 4, name: 'Sistem AI Chat',       status: 'Menunggu' },
+        { num: 3, name: 'Penyimpanan Lokal',    status: 'Selesai' },
+        { num: 4, name: 'Sistem AI Chat',       status: 'Sedang berjalan', current: true },
         { num: 5, name: 'Backend Aman',         status: 'Menunggu' },
         { num: 6, name: 'Integrasi Database',   status: 'Menunggu' },
         { num: 7, name: 'Pengujian & Optimasi', status: 'Menunggu' },
@@ -58,7 +58,11 @@
                 window.TaskManager.render();
             }
         }
-        if (screenName === 'chat')      renderChat();
+        if (screenName === 'chat') {
+            if (window.DOChat && typeof window.DOChat.render === 'function') {
+                window.DOChat.render();
+            }
+        }
         if (screenName === 'settings')  renderSettings();
     }
 
@@ -92,8 +96,8 @@
             <div class="status-banner">
                 <div class="status-banner-icon">●</div>
                 <div class="status-banner-text">
-                    <div class="status-banner-title">Mode Demo — Offline</div>
-                    <div class="status-banner-sub">AI belum terhubung. Data contoh digunakan; tugas disimpan lokal di HP ini.</div>
+                    <div class="status-banner-title">Mode Demo — AI Belum Terhubung</div>
+                    <div class="status-banner-sub">Antarmuka chat &amp; arsitektur API aman siap (Tahap 4). Tugas dan riwayat chat tersimpan lokal di HP ini.</div>
                 </div>
             </div>
 
@@ -110,8 +114,9 @@
                 }).join('')}
             </div>
 
-            <div style="margin-top:12px;">
-                <button class="back-btn" data-goto="tasks">✓ Buka Task Manager (Tersimpan Lokal)</button>
+            <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="back-btn" data-goto="tasks">✓ Task Manager</button>
+                <button class="back-btn" data-goto="chat">✎ Buka AI Chat (Tahap 4)</button>
             </div>
 
             <div class="section-title">Divisi AI</div>
@@ -175,42 +180,6 @@
         `;
     }
 
-    /* ---------- CHAT (DEMO) ---------- */
-    function renderChat() {
-        const el = document.getElementById('screen-chat');
-        if (!el) return;
-        el.innerHTML = `
-            <div class="page-header">
-                <div class="page-title">AI Assistant</div>
-                <div class="page-sub">Demo — belum terhubung ke AI</div>
-            </div>
-
-            <div class="chat-notice">
-                <div class="chat-notice-icon">!</div>
-                <div class="chat-notice-text">
-                    <div class="chat-notice-title">AI Belum Aktif</div>
-                    <div class="chat-notice-sub">Koneksi ke model AI akan diaktifkan pada Tahap 4 (AI Chat) dan Tahap 5 (Backend aman). Saat ini Anda dapat melihat tampilan percakapan.</div>
-                </div>
-            </div>
-
-            <div class="chat-messages">
-                <div class="chat-message">
-                    <div class="chat-avatar">DO</div>
-                    <div class="chat-bubble">Selamat datang di DO AI OS. Saya adalah asisten AI Anda, namun saat ini saya berjalan dalam mode demo dan belum terhubung ke model AI sungguhan.</div>
-                </div>
-                <div class="chat-message">
-                    <div class="chat-avatar">DO</div>
-                    <div class="chat-bubble">Untuk mengaktifkan AI, Anda perlu menyelesaikan Tahap 4 dan Tahap 5. Sementara itu, Anda dapat menguji tampilan antarmuka percakapan ini.</div>
-                </div>
-            </div>
-
-            <div class="chat-input-bar">
-                <input type="text" class="chat-input" placeholder="Tulis pesan (demo)..." disabled>
-                <button class="chat-send" disabled>➤</button>
-            </div>
-        `;
-    }
-
     /* ---------- KONFIRMASI RESET DATA ---------- */
     function openResetModal() {
         let modal = document.getElementById('reset-modal');
@@ -247,7 +216,7 @@
                 window.DOStorage.clearAllLocalData();
             }
             renderSettings();
-            window.alert('Semua data lokal berhasil dihapus.');
+            window.alert('Data tugas dan aktivitas lokal berhasil dihapus.');
         };
         modal.onclick = function (e) {
             if (e.target === modal) close();
@@ -267,6 +236,11 @@
             ? window.DOStorage.getTasks().length
             : 0;
 
+        const apiCfg = (window.DOApiConfig && window.DOApiConfig.getConfig)
+            ? window.DOApiConfig.getConfig()
+            : { backendUrl: '' };
+        const backendConfigured = /^https?:\/\//i.test(apiCfg.backendUrl || '');
+
         el.innerHTML = `
             <div class="page-header">
                 <div class="page-title">Setelan</div>
@@ -285,7 +259,7 @@
                 </div>
                 <div class="settings-item">
                     <div class="settings-label">Versi</div>
-                    <div class="settings-value">1.0.0-stage3</div>
+                    <div class="settings-value">1.0.0-stage4</div>
                 </div>
                 <div class="settings-item">
                     <div class="settings-label">Mode</div>
@@ -297,7 +271,9 @@
                 <div class="settings-section-title">Status Sistem</div>
                 <div class="settings-item">
                     <div class="settings-label">AI Backend</div>
-                    <div class="settings-value" style="color: var(--warning)">Belum Aktif</div>
+                    <div class="settings-value" style="color: ${backendConfigured ? 'var(--info)' : 'var(--warning)'}">
+                        ${backendConfigured ? 'URL Terisi (Siap Uji)' : 'Belum Aktif'}
+                    </div>
                 </div>
                 <div class="settings-item">
                     <div class="settings-label">Database</div>
@@ -308,6 +284,23 @@
                     <div class="settings-value" style="color: ${localAvailable ? 'var(--success)' : 'var(--warning)'}">
                         ${localAvailable ? 'Aktif' : 'Tidak Tersedia'}
                     </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">Backend AI (Tahap 4–5)</div>
+                <div class="settings-item" style="display:block;">
+                    <div class="settings-label" style="margin-bottom:6px;">URL Backend Aman (opsional)</div>
+                    <input type="url" id="backend-url-input" class="task-input" style="width:100%;"
+                           placeholder="https://backend-anda.com"
+                           value="${(apiCfg.backendUrl || '').replace(/"/g, '&quot;')}">
+                    <div style="display:flex; gap:8px; margin-top:8px;">
+                        <button type="button" id="backend-url-save" class="btn-primary" style="flex:1; padding:10px 12px;">Simpan URL</button>
+                        <button type="button" id="backend-url-clear" class="btn-secondary" style="flex:1; padding:10px 12px;">Kosongkan</button>
+                    </div>
+                </div>
+                <div class="settings-warning">
+                    <strong>Keamanan:</strong> Masukkan hanya alamat URL backend. JANGAN pernah menaruh API key rahasia di kolom ini atau di kode aplikasi depan. Backend aman baru dibangun pada Tahap 5.
                 </div>
             </div>
 
@@ -340,7 +333,7 @@
             <div class="settings-section">
                 <div class="settings-section-title">Peringatan</div>
                 <div class="settings-warning">
-                    Aplikasi ini belum terhubung ke layanan AI. Tugas dan aktivitas tersimpan hanya di perangkat ini (localStorage) dan tidak dikirim ke server.
+                    Aplikasi belum terhubung ke model AI sungguhan. Balasan chat saat ini adalah simulasi status mode demo. Koneksi online diaktifkan setelah backend aman Tahap 5 tersedia.
                 </div>
             </div>
             <div style="height: 24px;"></div>
@@ -349,6 +342,38 @@
         const resetBtn = document.getElementById('reset-local-btn');
         if (resetBtn) {
             resetBtn.addEventListener('click', openResetModal);
+        }
+
+        const urlInput = document.getElementById('backend-url-input');
+        const saveBtn = document.getElementById('backend-url-save');
+        const clearBtn = document.getElementById('backend-url-clear');
+
+        if (saveBtn) {
+            saveBtn.addEventListener('click', function () {
+                const raw = (urlInput && urlInput.value ? urlInput.value : '').trim();
+                if (raw && !/^https?:\/\//i.test(raw)) {
+                    window.alert('URL harus diawali http:// atau https://');
+                    return;
+                }
+                if (window.DOApiConfig && window.DOApiConfig.setBackendUrl) {
+                    window.DOApiConfig.setBackendUrl(raw);
+                }
+                if (window.DOStorage && window.DOStorage.addActivity) {
+                    window.DOStorage.addActivity('URL backend AI diperbarui', 'info');
+                }
+                renderSettings();
+                window.alert(raw ? 'URL backend disimpan di perangkat ini.' : 'URL backend dikosongkan.');
+            });
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                if (window.DOApiConfig && window.DOApiConfig.clearBackendUrl) {
+                    window.DOApiConfig.clearBackendUrl();
+                }
+                renderSettings();
+                window.alert('URL backend dikosongkan.');
+            });
         }
     }
 
@@ -433,4 +458,7 @@
 
     document.addEventListener('DOMContentLoaded', init);
 
+    window.DOApp = {
+        switchScreen: switchScreen
+    };
 })();
