@@ -1,0 +1,134 @@
+/* DO AI OS — Database Usaha (Tahap 6) */
+.db-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+.db-tabs::-webkit-scrollbar { height: 0; }
+.db-tab {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: 100px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.db-tab.active {
+  background: var(--gold-glow);
+  border-color: var(--gold-dim);
+  color: var(--gold-bright);
+}
+
+.db-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.db-stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+}
+.db-stat-l { font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+.db-stat-v { font-size: 16px; font-weight: 700; }
+
+.db-form {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.db-form-row { display: flex; gap: 8px; }
+.db-input, .db-select {
+  width: 100%;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-medium);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.db-btn {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+  color: #0a0a0a;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+.db-btn-sec {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.db-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.db-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.db-item-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.db-item-sub { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+.db-del {
+  background: transparent;
+  border: 1px solid var(--border-medium);
+  color: var(--text-muted);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 10px;
+  cursor: pointer;
+}
+.db-del:active { border-color: var(--danger); color: var(--danger); }
+
+.db-sync-box {
+  background: rgba(74,158,255,0.08);
+  border: 1px solid rgba(74,158,255,0.25);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+.db-sync-box strong { color: var(--info); display: block; margin-bottom: 3px; }
+.db-sync-actions { display: flex; gap: 8px; margin-top: 8px; }
+.db-msg {
+  display: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--gold-dim);
+  color: var(--gold-bright);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+.db-msg.show { display: block; }
