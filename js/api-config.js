@@ -32,19 +32,28 @@
     isConfigured: function () { return /^https?:\/\//i.test(getConfig().backendUrl); }
   };
 
+  var V = '?v=7_' + Date.now();
+
   function loadCss(href) {
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = href;
+    l.href = href + V;
     document.head.appendChild(l);
   }
+
   function loadJs(src, cb) {
     var s = document.createElement('script');
-    s.src = src;
+    s.src = src + V;
     s.onload = cb || function () {};
+    s.onerror = function () {
+      alert('Gagal memuat: ' + src + '\nPastikan file tersebut sudah ada di GitHub.');
+    };
     document.body.appendChild(s);
   }
+
   function bootStage6() {
+    if (window.__stage6Booted) return;
+    window.__stage6Booted = true;
     loadCss('css/database.css');
     loadJs('js/cloud-sync.js', function () {
       loadJs('js/database.js', function () {
