@@ -32,7 +32,62 @@
     isConfigured: function () { return /^https?:\/\//i.test(getConfig().backendUrl); }
   };
 
-  var V = '?v=7_' + Date.now();
+  function injectFixCss() {
+    if (document.getElementById('do-db-fix-css')) return;
+    var st = document.createElement('style');
+    st.id = 'do-db-fix-css';
+    st.textContent =
+      '.db-form-row { display: flex; gap: 8px; align-items: stretch; }' +
+      '.db-form-row > * { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }' +
+      '.db-input, .db-select {' +
+      '  pointer-events: auto !important;' +
+      '  -webkit-user-select: text !important;' +
+      '  user-select: text !important;' +
+      '  touch-action: manipulation;' +
+      '  min-height: 44px;' +
+      '  font-size: 14px;' +
+      '  position: relative;' +
+      '  z-index: 2;' +
+      '}' +
+      '#screen-database { padding-bottom: 90px; }';
+    document.head.appendChild(st);
+  }
+
+  function fixDbInputs() {
+    var inputs = document.querySelectorAll('#screen-database input.db-input[type="number"]');
+    for (var i = 0; i < inputs.length; i++) {
+      var el = inputs[i];
+      if (el.getAttribute('type') === 'number') {
+        el.setAttribute('type', 'text');
+        el.setAttribute('inputmode', 'numeric');
+        el.setAttribute('pattern', '[0-9]*');
+        el.setAttribute('autocomplete', 'off');
+      }
+    }
+  }
+
+  function setupDbFix() {
+    injectFixCss();
+    fixDbInputs();
+
+    document.addEventListener('click', function (e) {
+      var inp = e.target && e.target.closest ? e.target.closest('.db-input') : null;
+      if (inp) {
+        try { inp.focus(); } catch (err) {}
+      }
+    }, true);
+
+    var screens = document.getElementById('screens');
+    if (screens && !screens.__dbFixObserver) {
+      screens.__dbFixObserver = true;
+      var obs = new MutationObserver(function () {
+        fixDbInputs();
+      });
+      obs.observe(screens, { childList: true, subtree: true });
+    }
+  }
+
+  var V = '?v=9_' + Date.now();
 
   function loadCss(href) {
     var l = document.createElement('link');
@@ -54,10 +109,13 @@
   function bootStage6() {
     if (window.__stage6Booted) return;
     window.__stage6Booted = true;
+    injectFixCss();
     loadCss('css/database.css');
     loadJs('js/cloud-sync.js', function () {
       loadJs('js/database.js', function () {
-        loadJs('js/stage6-boot.js');
+        loadJs('js/stage6-boot.js', function () {
+          setupDbFix();
+        });
       });
     });
   }
