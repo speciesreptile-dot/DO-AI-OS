@@ -86,7 +86,6 @@
     injectFixCss();
     fixDbInputs();
 
-    // Sanitasi langsung saat user mengetik / menempel angka
     document.addEventListener('input', function (e) {
       var el = e.target;
       if (el && el.classList && el.classList.contains('db-input') && isNumericField(el)) {
@@ -95,7 +94,6 @@
       }
     }, true);
 
-    // Fokus otomatis saat diketuk
     document.addEventListener('click', function (e) {
       var inp = e.target && e.target.closest ? e.target.closest('.db-input') : null;
       if (inp) {
@@ -103,7 +101,6 @@
       }
     }, true);
 
-    // Sebelum tombol Tambah diklik, pastikan angka bersih
     document.addEventListener('click', function (e) {
       if (e.target && e.target.closest && e.target.closest('#screen-database button')) {
         sanitizeNumericInputs();
@@ -120,7 +117,7 @@
     }
   }
 
-  var V = '?v=10_' + Date.now();
+  var V = '?v=11_' + Date.now();
 
   function loadCss(href) {
     var l = document.createElement('link');
@@ -133,29 +130,28 @@
     var s = document.createElement('script');
     s.src = src + V;
     s.onload = cb || function () {};
-    s.onerror = function () {
-      alert('Gagal memuat: ' + src + '\nPastikan file tersebut sudah ada di GitHub.');
-    };
+    s.onerror = function () {};
     document.body.appendChild(s);
   }
 
-  function bootStage6() {
-    if (window.__stage6Booted) return;
-    window.__stage6Booted = true;
+  function bootAll() {
+    if (window.__bootedAll) return;
+    window.__bootedAll = true;
     injectFixCss();
     loadCss('css/database.css');
     loadJs('js/cloud-sync.js', function () {
       loadJs('js/database.js', function () {
         loadJs('js/stage6-boot.js', function () {
           setupDbFix();
+          loadJs('js/chat-enhance.js');
         });
       });
     });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootStage6);
+    document.addEventListener('DOMContentLoaded', bootAll);
   } else {
-    bootStage6();
+    bootAll();
   }
 })();
