@@ -53,16 +53,32 @@
     document.head.appendChild(st);
   }
 
+  function isNumericField(el) {
+    if (!el) return false;
+    if (el.getAttribute('inputmode') === 'numeric') return true;
+    var ph = (el.getAttribute('placeholder') || '').toLowerCase();
+    return /jumlah|harga|modal|total|stok|qty/.test(ph);
+  }
+
+  function sanitizeNumericInputs() {
+    var list = document.querySelectorAll('#screen-database input.db-input');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (isNumericField(el)) {
+        var clean = String(el.value || '').replace(/[^0-9]/g, '');
+        if (el.value !== clean) el.value = clean;
+      }
+    }
+  }
+
   function fixDbInputs() {
     var inputs = document.querySelectorAll('#screen-database input.db-input[type="number"]');
     for (var i = 0; i < inputs.length; i++) {
       var el = inputs[i];
-      if (el.getAttribute('type') === 'number') {
-        el.setAttribute('type', 'text');
-        el.setAttribute('inputmode', 'numeric');
-        el.setAttribute('pattern', '[0-9]*');
-        el.setAttribute('autocomplete', 'off');
-      }
+      el.setAttribute('type', 'text');
+      el.setAttribute('inputmode', 'numeric');
+      el.setAttribute('pattern', '[0-9]*');
+      el.setAttribute('autocomplete', 'off');
     }
   }
 
@@ -70,10 +86,27 @@
     injectFixCss();
     fixDbInputs();
 
+    // Sanitasi langsung saat user mengetik / menempel angka
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      if (el && el.classList && el.classList.contains('db-input') && isNumericField(el)) {
+        var clean = String(el.value || '').replace(/[^0-9]/g, '');
+        if (el.value !== clean) el.value = clean;
+      }
+    }, true);
+
+    // Fokus otomatis saat diketuk
     document.addEventListener('click', function (e) {
       var inp = e.target && e.target.closest ? e.target.closest('.db-input') : null;
       if (inp) {
         try { inp.focus(); } catch (err) {}
+      }
+    }, true);
+
+    // Sebelum tombol Tambah diklik, pastikan angka bersih
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#screen-database button')) {
+        sanitizeNumericInputs();
       }
     }, true);
 
@@ -87,7 +120,7 @@
     }
   }
 
-  var V = '?v=9_' + Date.now();
+  var V = '?v=10_' + Date.now();
 
   function loadCss(href) {
     var l = document.createElement('link');
