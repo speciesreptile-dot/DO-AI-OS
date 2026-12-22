@@ -1,6 +1,9 @@
-/* DO AI OS — Boot Tahap 6 (tanpa edit index.html / app.js) */
+/* DO AI OS — Boot Tahap 6 (versi aman, tanpa infinite loop) */
 (function () {
   'use strict';
+
+  var updating = false;
+  var observer = null;
 
   function ensureScreen() {
     var screens = document.getElementById('screens');
@@ -23,39 +26,55 @@
     if (window.DODatabase) window.DODatabase.render();
   }
 
+  function setText(el, val) {
+    if (el && el.textContent !== val) el.textContent = val;
+  }
+
   function updateHome() {
+    if (updating) return;
     var home = document.getElementById('screen-home');
     if (!home || !window.DODatabase) return;
-    var db = window.DODatabase.load();
-    var fin = window.DODatabase.calcFinance(db);
-    var activeOrders = db.orders.filter(function (o) { return o.status !== 'Selesai'; }).length;
 
-    var cards = home.querySelectorAll('.summary-card');
-    if (cards.length >= 4) {
-      var v0 = cards[0].querySelector('.summary-value');
-      var c0 = cards[0].querySelector('.summary-change');
-      if (v0) v0.textContent = 'Rp ' + fin.income.toLocaleString('id-ID');
-      if (c0) c0.textContent = 'dari database lokal';
+    updating = true;
+    if (observer) observer.disconnect();
 
-      var v1 = cards[1].querySelector('.summary-value');
-      var c1 = cards[1].querySelector('.summary-change');
-      if (v1) v1.textContent = 'Rp ' + fin.profit.toLocaleString('id-ID');
-      if (c1) c1.textContent = 'pemasukan - pengeluaran';
+    try {
+      var db = window.DODatabase.load();
+      var fin = window.DODatabase.calcFinance(db);
+      var activeOrders = db.orders.filter(function (o) { return o.status !== 'Selesai'; }).length;
 
-      var v3 = cards[3].querySelector('.summary-value');
-      var c3 = cards[3].querySelector('.summary-change');
-      if (v3) v3.textContent = String(activeOrders);
-      if (c3) c3.textContent = 'pesanan belum selesai';
-    }
+      var cards = home.querySelectorAll('.summary-card');
+      if (cards.length >= 4) {
+        var v0 = cards[0].querySelector('.summary-value');
+        var c0 = cards[0].querySelector('.summary-change');
+        setText(v0, 'Rp ' + fin.income.toLocaleString('id-ID'));
+        setText(c0, 'dari database lokal');
 
-    if (!home.querySelector('[data-goto="database"]')) {
-      var btns = home.querySelector('.back-btn');
-      if (btns && btns.parentElement) {
-        var b = document.createElement('button');
-        b.className = 'back-btn';
-        b.setAttribute('data-goto', 'database');
-        b.textContent = '🗄 Database Usaha (Tahap 6)';
-        btns.parentElement.insertBefore(b, btns.nextSibling);
+        var v1 = cards[1].querySelector('.summary-value');
+        var c1 = cards[1].querySelector('.summary-change');
+        setText(v1, 'Rp ' + fin.profit.toLocaleString('id-ID'));
+        setText(c1, 'pemasukan - pengeluaran');
+
+        var v3 = cards[3].querySelector('.summary-value');
+        var c3 = cards[3].querySelector('.summary-change');
+        setText(v3, String(activeOrders));
+        setText(c3, 'pesanan belum selesai');
+      }
+
+      if (!home.querySelector('[data-goto="database"]')) {
+        var btns = home.querySelector('.back-btn');
+        if (btns && btns.parentElement) {
+          var b = document.createElement('button');
+          b.className = 'back-btn';
+          b.setAttribute('data-goto', 'database');
+          b.textContent = '🗄 Database Usaha (Tahap 6)';
+          btns.parentElement.insertBefore(b, btns.nextSibling);
+        }
+      }
+    } finally {
+      updating = false;
+      if (observer && home) {
+        observer.observe(home, { childList: true, subtree: true });
       }
     }
   }
@@ -64,10 +83,11 @@
     ensureScreen();
     var home = document.getElementById('screen-home');
     if (home) {
-      if (!home.__dbObserved) {
-        home.__dbObserved = true;
-        new MutationObserver(function () { updateHome(); }).observe(home, { childList: true, subtree: true });
+      if (!observer) {
+        observer = new MutationObserver(function () { updateHome(); });
       }
+      observer.disconnect();
+      observer.observe(home, { childList: true, subtree: true });
       updateHome();
     }
   }
