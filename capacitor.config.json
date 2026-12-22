@@ -1,0 +1,8 @@
+{
+  "appId": "com.dogroup.doaios",
+  "appName": "DO AI OS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
