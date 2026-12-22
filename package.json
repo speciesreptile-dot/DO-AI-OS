@@ -1,0 +1,13 @@
+{
+  "name": "do-ai-os",
+  "version": "1.0.0",
+  "description": "DO GROUP AI Operating System",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
