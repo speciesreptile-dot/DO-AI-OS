@@ -1,11 +1,14 @@
 /* ============================================================
-   DO AI OS — Chat Enhance v13
-   - Badge topbar & chat HANYA ONLINE dari verifikasi nyata
-   - Format markdown + daftar bernomor yang menempel
-   - Sapaan awal jujur mengikuti state
+   DO AI OS — Chat Enhance v15
+   - TIDAK auto-call /api/test-ai saat boot (hemat kuota, cegah macet)
+   - Verifikasi nyata hanya terjadi saat user kirim chat
+   - Guard signature tetap ada
    ============================================================ */
 (function () {
   "use strict";
+
+  var updating = false;
+  var observer = null;
 
   function escHtml(s) {
     return String(s || "")
@@ -15,7 +18,6 @@
 
   function renderMarkdown(raw) {
     var text = escHtml(raw);
-    // Pisahkan daftar bernomor yang menempel: "GROUP.2. Model" -> "GROUP.\n2. Model"
     text = text.replace(/([^\n])\s*(\d+)\.\s+/g, function (m, p1, p2) {
       if (p1 === "\n") return m;
       return p1 + "\n" + p2 + ". ";
@@ -49,48 +51,69 @@
     var st = getState();
     var pill = document.querySelector(".topbar .status-pill");
     if (!pill) return;
+    var html, cls, border = "", color = "", title = "";
     if (!st.configured) {
-      pill.className = "status-pill status-offline";
-      pill.innerHTML = '<span class="dot"></span> DEMO';
-      pill.style.borderColor = ""; pill.style.color = "";
+      cls = "status-pill status-offline";
+      html = '<span class="dot"></span> DEMO';
     } else if (!st.verified) {
-      pill.className = "status-pill status-offline";
-      pill.innerHTML = '<span class="dot"></span> CEK...';
+      cls = "status-pill status-offline";
+      html = '<span class="dot"></span> SIAP';
     } else if (st.online) {
-      pill.className = "status-pill";
-      pill.style.borderColor = "rgba(46,204,113,0.45)";
-      pill.style.color = "var(--success)";
-      pill.innerHTML = '<span class="dot" style="background:var(--success)"></span> AI ONLINE';
+      cls = "status-pill";
+      border = "rgba(46,204,113,0.45)";
+      color = "var(--success)";
+      html = '<span class="dot" style="background:var(--success)"></span> AI ONLINE';
     } else {
-      pill.className = "status-pill status-offline";
-      pill.style.borderColor = "rgba(231,76,60,0.45)";
-      pill.style.color = "#f5b7b1";
-      pill.innerHTML = '<span class="dot" style="background:var(--danger)"></span> GAGAL';
-      pill.title = st.reason || "";
+      cls = "status-pill status-offline";
+      border = "rgba(231,76,60,0.45)";
+      color = "#f5b7b1";
+      html = '<span class="dot" style="background:var(--danger)"></span> GAGAL';
+      title = st.reason || "";
     }
+    var sig = cls + "|" + html + "|" + title;
+    if (pill.dataset.sig === sig) return;
+    pill.dataset.sig = sig;
+    pill.className = cls;
+    pill.style.borderColor = border;
+    pill.style.color = color;
+    pill.title = title;
+    pill.innerHTML = html;
   }
 
   function updateChatStatusUI() {
     var screen = document.getElementById("screen-chat");
     if (!screen) return;
     var st = getState();
+
     var pill = screen.querySelector(".chat-status-pill");
     if (pill) {
+      var cls, html;
       if (st.online) {
-        pill.className = "chat-status-pill connected";
-        pill.innerHTML = '<span class="dot"></span>TERSAMBUNG';
+        cls = "chat-status-pill connected";
+        html = '<span class="dot"></span>TERSAMBUNG';
       } else {
-        pill.className = "chat-status-pill";
-        pill.innerHTML = '<span class="dot"></span>' + (st.configured ? (st.verified ? "GAGAL" : "CEK...") : "DEMO");
+        cls = "chat-status-pill";
+        html = '<span class="dot"></span>' + (st.configured ? (st.verified ? "GAGAL" : "SIAP") : "DEMO");
+      }
+      var sig = cls + "|" + html;
+      if (pill.dataset.sig !== sig) {
+        pill.dataset.sig = sig;
+        pill.className = cls;
+        pill.innerHTML = html;
       }
     }
+
     var banner = screen.querySelector(".chat-banner");
     if (banner) {
       var txt;
       if (!st.configured) txt = "Backend AI belum dikonfigurasi. Isi URL backend di Setelan.";
       else if (st.online) txt = "Backend AI terverifikasi merespons. " + (st.model ? "Model: " + st.model : "");
-      else txt = "Status: " + (st.reason || "belum terverifikasi");
-      banner.innerHTML = "<strong>Status Koneksi:</strong> " + escHtml(txt);
+      else txt = "Belum diverifikasi. Kirim pesan chat untuk menguji koneksi AI.";
+      var bhtml = "<strong>Status Koneksi:</strong> " + escHtml(txt);
+      if (banner.dataset.sig !== bhtml) {
+        banner.dataset.sig = bhtml;
+        banner.innerHTML = bhtml;
+      }
     }
   }
 
@@ -106,7 +129,7 @@
       if (txt.indexOf("Mode Demo (Backend AI belum dikonfigurasi)") !== -1) {
         b.dataset.greetFixed = "1";
         if (st.online) b.textContent = "Halo, backend AI sudah terverifikasi dan siap membantu.";
-        else if (st.configured) b.textContent = "Halo, backend sudah diatur tetapi verifikasi AI belum berhasil: " + (st.reason || "cek koneksi") + ".";
+        else if (st.configured) b.textContent = "Halo, backend sudah diatur. Kirim pesan untuk menguji koneksi AI.";
         else b.textContent = "Halo, saya asisten mode demo. Backend AI belum dikonfigurasi.";
         b.innerHTML = renderMarkdown(b.textContent);
       }
@@ -126,23 +149,31 @@
   }
 
   function refresh() {
-    updateTopBadge();
-    updateChatStatusUI();
-    fixInitialGreeting();
-    renderAllBubbles();
+    if (updating) return;
+    updating = true;
+    if (observer) observer.disconnect();
+    try {
+      updateTopBadge();
+      updateChatStatusUI();
+      fixInitialGreeting();
+      renderAllBubbles();
+    } finally {
+      updating = false;
+      var screens = document.getElementById("screens");
+      if (observer && screens) observer.observe(screens, { childList: true, subtree: true });
+    }
   }
 
   function boot() {
-    refresh();
-    // Deep verify in background — badge stays "CEK..." until result
-    if (window.DOAIClient && window.DOAIClient.checkHealth) {
-      window.DOAIClient.checkHealth(true).then(refresh);
-    }
     var screens = document.getElementById("screens");
-    if (screens && !screens.__chatEnhObs) {
-      screens.__chatEnhObs = true;
-      var obs = new MutationObserver(function () { refresh(); });
-      obs.observe(screens, { childList: true, subtree: true });
+    if (screens && !observer) {
+      observer = new MutationObserver(function () { refresh(); });
+      observer.observe(screens, { childList: true, subtree: true });
+    }
+    refresh();
+    // HANYA cek /health ringan — JANGAN panggil /api/test-ai di sini
+    if (window.DOAIClient && window.DOAIClient.checkHealth) {
+      window.DOAIClient.checkHealth(false).then(refresh);
     }
   }
 
